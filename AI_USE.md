@@ -10,6 +10,12 @@
 | Nov 2026 | Claude Opus 5.5 (claude.ai)   | Wrote the D2 Java code                    | src/ (listed in CHANGELOG.md, D2)     | See 6 below                | See 6 below |
 | Nov 2026 | Claude Opus 5.5 (claude.ai)   | Wrote the D2 JUnit tests                  | test/junit/ (six D2 test files)       | See 7 below                | See 7 below |
 | Nov 2026 | Claude Opus 5.5 (claude.ai)   | Drafted D2 documents and capture script   | README.md, TEST_PLAN.md, CHANGELOG.md, results/README.md, capture-results.sh | See 8 below | See 8 below |
+| Nov 2026 | Claude Opus 5.5 (claude.ai)   | D3 planning and design options            | design decisions in DESIGN.pdf        | See 9 below                | See 9 below |
+| Nov 2026 | Claude Opus 5.5 (claude.ai)   | Wrote the D3 Java code and JML contracts  | src/ (listed in CHANGELOG.md, D3)     | See 10 below               | See 10 below |
+| Nov 2026 | Claude Opus 5.5 (claude.ai)   | Wrote the D3 JUnit tests                  | test/junit/ (eight D3 test files)     | See 11 below               | See 11 below |
+| Nov 2026 | Claude Opus 5.5 (claude.ai)   | Drafted CONTRACTS.md (manual proof)       | CONTRACTS.md                          | See 12 below               | See 12 below |
+| Nov 2026 | Claude Opus 5.5 (claude.ai)   | Reviewed my D3 diagrams and DESIGN.pdf    | DESIGN.pdf, diagram images            | See 13 below               | See 13 below |
+| Nov 2026 | Claude Opus 5.5 (claude.ai)   | Drafted D3 documents and capture script   | README.md, TEST_PLAN.md, CHANGELOG.md, results/README.md, capture-results.sh | See 14 below | See 14 below |
 
 ## Details
 
@@ -76,4 +82,53 @@ Claude wrote the six D2 test files from the D2 acceptance cases D2-A to D2-N and
 Claude drafted the D2 updates to README.md, TEST_PLAN.md, CHANGELOG.md, results/README.md, this file and capture-results.sh.
 
 - What I changed or rejected: I added in the November 8 live runs to the results/README.md file. I was previously unable to get an unsuccessful or rejected model/tool interaction (like the D2 brief asked for), so I had to continue doing live runs until one appeared.
+- How I checked: I compared each statement with the code and with the files in results/.
+
+## D3
+
+As in D2, the Gemini model is not AI assistance in writing the project. No live run was made for D3.
+
+### 9. D3 planning and design options
+
+Claude read the D3 brief and my D2 code, broke D3 into steps, and for each decision laid out the options and their trade-offs. I chose:
+
+- a shared `ActivePolicy` that every component uses, instead of passing the policy into each call or rebuilding the application;
+- `PolicyV2` wrapping `PolicyV1`, instead of a standalone copy of the availability checks;
+- `VersionStamp` as the D3.2 refactoring, instead of the duplicated work-item formatting (Claude found both candidates in my D2 code);
+- fixing the D3.3 finding with a read-only `RegistryView`, instead of only documenting it (Claude found the finding);
+- `AttemptBudget.consume()` and `CommitLog.contains()` as the two contracted operations, from the options Claude listed;
+- confirming that the course did not supply OpenJML, so the brief's contingency applies.
+
+- How I checked: I compared each option against the D3 brief and the code before choosing, and the reasons I give in DESIGN.pdf are the ones I chose on.
+
+### 10. D3 Java code and JML contracts
+
+Claude wrote the D3 code listed in CHANGELOG.md (D3), following the decisions in item 9, including the JML annotations in `AttemptBudget` and `CommitLog`.
+
+- What I changed: I did not modify the code; the design decisions it implements are mine (item 9).
+- How I checked: I applied each step separately on my `d3` branch and ran `bash run.sh test` on my own machine after every step before committing, and ran the demonstrations and lint commands (results/d3-*.txt). Claude also ran the tests in its own sandbox with a stand-in for JUnit and deliberately broke the code to confirm the tests fail; that output is not part of my evidence.
+
+### 11. D3 tests
+
+Claude wrote the eight D3 test files from the D3 change cases D3-A to D3-J and the D3.2 to D3.4 requirements. The supplied tests and all my D1 and D2 tests are unchanged.
+
+- How I checked: I ran `bash run.sh test` with the pinned JUnit 6.0.3 jar on my machine (results/d3-junit.txt), and checked that TEST_PLAN.md names a real test for every case.
+
+### 12. CONTRACTS.md
+
+Claude wrote the specifications and the manual proof in CONTRACTS.md. No verifier was run, and the file says so.
+
+- How I checked: I read the proof against the code of both operations and summarised it in my own words in DESIGN.pdf (D3.4).
+
+### 13. D3 diagrams and DESIGN.pdf
+
+I wrote the Mermaid source for the class (two parts), sequence and state diagrams and wrote the DESIGN.pdf text myself. No generative AI assistance was used here. 
+
+- How I checked: I compared every diagram and every claim in DESIGN.pdf with the code and with the files in results/.
+
+### 14. D3 documents and capture script
+
+Claude drafted the D3 updates to README.md, TEST_PLAN.md, CHANGELOG.md, results/README.md, this file and capture-results.sh.
+
+- What I changed or rejected: I reviewed each file and edited it where needed.
 - How I checked: I compared each statement with the code and with the files in results/.

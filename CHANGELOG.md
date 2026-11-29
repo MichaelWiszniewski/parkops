@@ -53,3 +53,52 @@ Changed:
 Added (tests, in `test/junit/`): `ToolProtocolTests`, `AgentRunnerTests`, `ApprovalExecutionTests`, `PeriodicDetectorTests`, `WorkflowDemoTests`, `GeminiProviderContractTests`. All D1 tests are kept unchanged as regression tests.
 
 Added (documentation and evidence): `capture-results.sh`, `results/README.md`, `results/d2-*.txt`, `results/live-run-*.txt`, and the D2 updates to `README.md`, `TEST_PLAN.md`, `AI_USE.md`, `DESIGN.pdf` and this change log.
+
+### D3 (due 2026-11-30)
+
+D2 feedback fixes: D2 feedback had not been returned when D3 was prepared. Self-identified: none in the code; D2 behaviour is unchanged except where D3 deliberately changes it.
+
+Development branched from the `d2-submitted` tag onto a `d3` branch.
+
+**D3.1: policy version 2 (change cases D3-A to D3-J)**
+
+Added (src/):
+- `ActivePolicy`: the one shared, switchable policy. Implements `ReassignmentPolicy`, passes `evaluate` and `getVersion` through to the current policy, and `activate(next)` only accepts a higher version.
+- `PolicyV2`: runs `PolicyV1`'s checks first, then adds the accessibility rule. Version 2.
+- `D3Demo`: the prepared D3 demonstration (replay model, scripted operator).
+
+Changed:
+- `RefusalReason`: added `NOT_ACCESSIBLE`, last in precedence order.
+- `StudentApplication`: holds an `ActivePolicy` instead of a fixed `PolicyV1`; added `activatePolicyV2()`, `policyVersion()` and the D3-G factory `withoutAccessibilityRequirement()`. The public no-argument constructor behaves as before.
+- `Main`: new mode `d3-scripted`. All existing modes are unchanged.
+- `capture-results.sh`: now writes the D3 evidence files (`results/d3-*.txt`). The D2 evidence files are kept as they were.
+
+Added (tests, in `test/junit/`): `ActivePolicyTests`, `PolicyV2Tests`, `PolicyActivationTests`, `D3ChangeCaseTests`, `D3DemoTests`.
+
+**D3.2: refactoring (VersionStamp)**
+
+Added: `VersionStamp`, a record holding the booking version and policy version, validated in one place, with `VersionStamp.current(booking, policy)`.
+
+Changed: `Proposal` (stores a `VersionStamp`; adds `getVersions()`; the existing getters and constructor still work), `WorkItem` (validates through `VersionStamp`; adds `versions()`), `ProposalManager` (STALE check and `hasActiveProposal` compare stamps), `InvestigationSession` (one `readVersions` field instead of two), `PeriodicDetector` (its pair holds a `VersionStamp`), `ProposalStore` (`replace` compares stamps). No behaviour change.
+
+Added (tests): `VersionStampTests`. Evidence: `results/d3-refactor-before.txt`, `results/d3-refactor-after.txt`.
+
+**D3.3: static analysis and dependency review**
+
+Added: `RegistryView`, a read-only interface (`findSpace`, `findBooking`, `allBookings`, `allSpaces`).
+
+Changed: `ParkingRegistry` implements `RegistryView`; `InvestigationSession` and `PeriodicDetector` now depend on `RegistryView` instead of `ParkingRegistry`. `capture-results.sh` also records `-Xlint:all` runs for src/ and the JUnit tests.
+
+Added (tests): `RegistryBoundaryTests`.
+
+**D3.4: contracts**
+
+Added: `AttemptBudget` (the contracted attempt counter, with JML) and `CONTRACTS.md` (specifications, tool status and manual proof).
+
+Changed: `AgentRunner` uses an `AttemptBudget` instead of a local call counter (same behaviour; `MIN_CALLS`/`MAX_CALLS` now come from it); `CommitLog.contains` rewritten as an indexed loop with JML specifications, loop invariant and variant.
+
+Added (tests): `ContractTests`.
+
+Added (documentation and evidence): `results/d3-*.txt`, and the D3 updates to `README.md`, `TEST_PLAN.md`, `AI_USE.md`, `results/README.md`, `DESIGN.pdf` and this change log.
+
+Unchanged: all supplied starter and infrastructure files, and every D1 and D2 test.
