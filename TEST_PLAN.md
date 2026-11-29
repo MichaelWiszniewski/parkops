@@ -1,10 +1,120 @@
 # Test plan
 
-This plan covers D1 and D2. The D3 cases will be added with that deliverable.
+This plan covers D1, D2 and D3.
 
-The actual results are the unedited output saved in results/ (d1.txt for D1; d2-check.txt, d2-junit.txt, d2-scripted.txt, d2-periodic.txt and the live-run files for D2). Each records the date, the command and my environment. I do not repeat the numbers here, so the two cannot disagree. Plain-Java check runs, JUnit runs, replay runs and live runs are kept in separate, labelled files.
+The actual results are the unedited output saved in results/. Each file records the date, the command and my environment. I do not repeat the numbers here, so the two cannot disagree. Plain-Java check runs, JUnit runs, lint runs, replay runs and live runs are kept in separate, labelled files:
 
-The D2 section comes first; the D1 section is unchanged below it and is still run as regression tests.
+- D1: d1.txt
+- D2: d2-check.txt, d2-junit.txt, d2-scripted.txt, d2-periodic.txt and the live-run files
+- D3: d3-check.txt, d3-junit.txt, d3-scripted.txt, d3-d2-scripted.txt, d3-periodic.txt, d3-lint-src.txt, d3-lint-tests.txt, d3-refactor-before.txt and d3-refactor-after.txt
+
+The D3 section comes first. The D2 and D1 sections follow it, and all of their tests are still run, unedited, as regression tests.
+
+# D3
+
+## How to run
+
+```
+bash run.sh check
+bash run.sh test
+bash run.sh run d3-scripted
+bash run.sh lint
+bash capture-results.sh     # saves check, test, d3-scripted, the D2 demos and both lint runs to results/
+```
+
+## Test files
+
+| File | Covers |
+|---|---|
+| D3ChangeCaseTests | The required change cases D3-A to D3-I, through the StudentApplication boundary, each on a clean fixture |
+| PolicyV2Tests | PolicyV2 on its own: v1 vs v2 candidates, v1 refusals coming first, a booking without the requirement, the refusal reasons |
+| ActivePolicyTests | The shared, switchable policy: delegation, higher-version-only activation, refused activations changing nothing |
+| PolicyActivationTests | activatePolicyV2() and the D3-G variant at the application level |
+| D3DemoTests | The d3-scripted printout shows the real outcomes, is identical on two runs and never claims a live run |
+| ContractTests | D3-J and the boundaries of the two contracted operations (D3.4) |
+| VersionStampTests | The D3.2 refactoring's value object and its use in Proposal, WorkItem and ProposalManager |
+| RegistryBoundaryTests | The D3.3 dependency fix: the read-only RegistryView and that only ProposalManager calls moveBooking |
+
+"No domain mutation" means the same as in D2: B1's space and version, the commit count and the notification count are unchanged, and no proposal is stored where none should be.
+
+## The D3 change cases
+
+### D3-A: policy 1, B1 fixture
+
+- Expected: B12 and C03 are eligible; the model's LIST observation is `["B12","C03"]` and READ reports policy version 1.
+- Tests: d3aBaselineCandidates (D3ChangeCaseTests); fixtureCandidates (PolicyV2Tests).
+- Evidence: d3-junit.txt; d3-scripted.txt part 1.
+
+### D3-B: activate policy 2
+
+- Expected: only C03 is eligible; the LIST observation is `["C03"]` and READ reports policy version 2.
+- Tests: d3bVersion2Candidates; fixtureCandidates, activeV1ToV2 (PolicyV2Tests); activateOnce, boundaryUsesV2 (PolicyActivationTests).
+- Evidence: d3-scripted.txt part 2.
+
+### D3-C: version-1 approved proposal, then policy 2
+
+- Precondition: a proposal created and approved under policy version 1.
+- Expected: STALE; B1 still at A17, version 0; no commit or notification; the proposal stays APPROVED, and every later execute is also STALE. This also holds for a version 1 proposal to C03, which is still eligible under version 2. If the policy changes in the middle of an investigation, the next tool call gets STALE_INVESTIGATION and the agent must read again before a fresh version 2 proposal is accepted.
+- Tests: d3cStaleB12, d3cStaleEvenIfStillEligible, d3cStaleRepeated, d3cFreshInvestigationRequired, staleThenFreshCommit; managerSeesSwitch (ActivePolicyTests).
+- Evidence: d3-scripted.txt part 2.
+
+### D3-D: fresh version-2 proposal to B12
+
+- Expected: refused with NOT_ACCESSIBLE; no proposal stored; no commit.
+- Tests: d3dFreshB12Rejected; boundaryUsesV2 (PolicyActivationTests).
+- Evidence: d3-scripted.txt part 2.
+
+### D3-E: fresh version-2 proposal to C03, approve
+
+- Expected: COMMITTED once; B1 at C03, version 1; one commit and one simulated notification; the proposal is EXECUTED.
+- Tests: d3eCommitC03, staleThenFreshCommit.
+- Evidence: d3-scripted.txt part 2.
+
+### D3-F: repeat the D3-E execution
+
+- Expected: DUPLICATE every time; still one commit and one notification.
+- Tests: d3fRepeatExecution; containsFoundPositions, uniquenessInvariant (ContractTests).
+- Evidence: d3-scripted.txt part 2.
+
+### D3-G: a booking that does not need an accessible space
+
+- Precondition: the D3-G variant (`withoutAccessibilityRequirement()`), policy version 2.
+- Expected: B12 and C03 are both offered and B12 commits. The general availability rules still apply: D09 is refused as OCCUPIED and A17 as CURRENT_SPACE.
+- Tests: d3gGeneralAlternativesRemain, d3gAvailabilityStillChecked; nonRequiringBookingUnchanged, availabilityChecksKeptAndFirst (PolicyV2Tests); variantFixture, variantKeepsB12UnderV2 (PolicyActivationTests).
+- Evidence: d3-scripted.txt part 3.
+
+### D3-H: the model ignores the policy and proposes B12
+
+- Stimulus: under version 2 the model is offered only C03, but the replayed reply proposes B12.
+- Expected: Java rejects it (TOOL_REJECTED with NOT_ACCESSIBLE); one tool rejection counted; no proposal stored.
+- Tests: d3hModelProposesB12.
+- Evidence: d3-scripted.txt part 2 (replay, not a live model).
+
+### D3-I: periodic tick after the policy-version change
+
+- Stimulus: ticks 0 and 60, activate version 2, then ticks 90, 120 and 180.
+- Expected: tick 0 emits work for B1 at policy version 1 and tick 60 emits nothing. Activation does not force a scan, so tick 90 is NOT_DUE. Tick 120 emits new work for B1 at policy version 2, once, and tick 180 emits nothing. A pending version 1 proposal does not hide the version 2 work; a pending version 2 proposal does.
+- Tests: d3iPeriodicAfterChange, d3iActiveProposalByVersion.
+- Evidence: d3-scripted.txt part 2.
+
+### D3-J: the contracted attempt budget reaches its limit
+
+- Expected: with a budget of 3, remaining goes 2, 1, 0 and never below 0. The next consume is refused with IllegalStateException and changes nothing. The agent loop never calls the model more than the budget allows.
+- Tests: d3jBudgetReachesLimit, everyLegalLimit, illegalLimits, runnerStopsAtBudget (ContractTests).
+- Evidence: d3-junit.txt.
+
+## Refactoring, static analysis and contracts
+
+- **D3.2 (VersionStamp):** every D1, D2 and D3 test was run before and after the refactoring without being edited (d3-refactor-before.txt, d3-refactor-after.txt). VersionStampTests covers the new value object.
+- **D3.3 (static analysis):** d3-lint-src.txt and d3-lint-tests.txt record the `-Xlint:all` runs. RegistryBoundaryTests keeps the RegistryView fix from being undone.
+- **D3.4 (contracts):** ContractTests covers both contracted operations at their boundaries. These are ordinary tests under the tooling contingency, not formal verification; the manual proof is in CONTRACTS.md.
+
+## Not covered in D3
+
+- A live model run under policy version 2. D3-B and D3-H use replayed model replies.
+- Formal verification with OpenJML, which the course did not supply.
+- Inputs other than the B1 fixture and its D3-G variant.
+- Concurrency and persistence, as in D2.
 
 # D2
 
@@ -120,7 +230,7 @@ The tests compare a full snapshot taken before and after: B1's space and version
 ## Not covered in D2
 
 - Concurrency and persistence (out of scope for this single-process system).
-- Policy version 2 (accessibility) is D3.
+- Policy version 2 (accessibility) was D3; see the D3 section above.
 - A live tool rejection: in every live run Gemini's requests were all valid, so rejected model requests are shown by the deterministic tests above, labelled as tests.
 
 # D1
