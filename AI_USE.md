@@ -14,7 +14,6 @@
 | Nov 2026 | Claude Opus 5.5 (claude.ai)   | Wrote the D3 Java code and JML contracts  | src/ (listed in CHANGELOG.md, D3)     | See 10 below               | See 10 below |
 | Nov 2026 | Claude Opus 5.5 (claude.ai)   | Wrote the D3 JUnit tests                  | test/junit/ (eight D3 test files)     | See 11 below               | See 11 below |
 | Nov 2026 | Claude Opus 5.5 (claude.ai)   | Drafted CONTRACTS.md (manual proof)       | CONTRACTS.md                          | See 12 below               | See 12 below |
-| Nov 2026 | Claude Opus 5.5 (claude.ai)   | Reviewed my D3 diagrams and DESIGN.pdf    | DESIGN.pdf, diagram images            | See 13 below               | See 13 below |
 | Nov 2026 | Claude Opus 5.5 (claude.ai)   | Drafted D3 documents and capture script   | README.md, TEST_PLAN.md, CHANGELOG.md, results/README.md, capture-results.sh | See 14 below | See 14 below |
 
 ## Details
